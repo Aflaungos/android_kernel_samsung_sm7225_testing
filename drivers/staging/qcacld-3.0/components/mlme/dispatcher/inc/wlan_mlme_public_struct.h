@@ -1160,6 +1160,15 @@ struct wlan_mlme_ratemask {
 	uint32_t higher32_2;
 };
 
+/**
+ * struct dual_sta_policy - Concurrent STA policy configuration
+ * @concurrent_sta_policy: Possible values are defined in enum
+ * qca_wlan_concurrent_sta_policy_config
+ */
+struct dual_sta_policy {
+	uint8_t concurrent_sta_policy;
+};
+
 /* struct wlan_mlme_generic - Generic CFG config items
  *
  * @band_capability: HW Band Capability - Both or 2.4G only or 5G only
@@ -1201,6 +1210,7 @@ struct wlan_mlme_ratemask {
  * supports stop all host scan request type.
  * @sae_connect_retries: sae connect retry bitmask
  * @tx_retry_multiplier: TX xretry extension parameter
+ * @dual_sta_policy: Dual STA policies configuration
  */
 struct wlan_mlme_generic {
 	uint32_t band_capability;
@@ -1239,6 +1249,7 @@ struct wlan_mlme_generic {
 	bool stop_all_host_scan_support;
 	uint32_t sae_connect_retries;
 	uint32_t tx_retry_multiplier;
+	struct dual_sta_policy dual_sta_policy;
 };
 
 /*
