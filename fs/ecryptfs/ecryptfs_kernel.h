@@ -680,7 +680,8 @@ int ecryptfs_generate_key_packet_set(char *dest_base,
 				     size_t *len, size_t max);
 int
 ecryptfs_parse_packet_set(struct ecryptfs_crypt_stat *crypt_stat,
-			  unsigned char *src, struct dentry *ecryptfs_dentry);
+			  unsigned char *src, size_t src_size,
+                          struct dentry *ecryptfs_dentry);
 /* Do not directly use this function. Use ECRYPTFS_OVERRIDE_CRED() instead. */
 const struct cred *ecryptfs_override_fsids(uid_t fsuid, gid_t fsgid);
 /* Do not directly use this function, use ECRYPTFS_REVERT_CRED() instead. */
