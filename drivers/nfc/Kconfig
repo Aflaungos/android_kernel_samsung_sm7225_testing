@@ -254,3 +254,5 @@ config STAR_K250A
         help
           S.LSI k250a driver except ISO7816 protocol layer
           This driver provides support for S.LSI k250a product.
+
+source "drivers/nfc/sn-nci/Kconfig"

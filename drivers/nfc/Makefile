@@ -47,3 +47,6 @@ obj-$(CONFIG_SEC_STAR) += sec-star/sec_star.o \
 
 obj-$(CONFIG_STAR_K250A) += sec-star/sec_k250a.o
 endif
+
+obj-$(CONFIG_NXP_NFC_I2C)	+= sn-nci/
+obj-$(CONFIG_NFC_NQ)            += nq-nci.o
