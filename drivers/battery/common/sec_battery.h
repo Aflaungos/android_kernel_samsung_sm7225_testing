@@ -483,6 +483,8 @@ typedef struct sec_battery_platform_data {
 	 * dedicated hw pin & conversion table of adc-voltage are required
 	 */
 	sec_bat_adc_table_data_t *temp_adc_table;
+	/* optional second battery NTC curve, picked at runtime */
+	sec_bat_adc_table_data_t *temp_adc_table_alt;
 	sec_bat_adc_table_data_t *temp_amb_adc_table;
 	sec_bat_adc_table_data_t *usb_temp_adc_table;
 	sec_bat_adc_table_data_t *chg_temp_adc_table;
@@ -980,6 +982,8 @@ struct sec_battery_info {
 	int blkt_temp;		/* blanket temperature(instead of batt temp in mix_temp func for tablet model) */
 
 	int temp_adc;
+	int temp_table_sel;	/* 0: undecided, 1: main, 2: alt */
+	int temp_table_votes;
 	int temp_ambient_adc;
 	int usb_temp_adc;
 	int chg_temp_adc;
