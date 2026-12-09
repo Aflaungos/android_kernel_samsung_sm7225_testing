@@ -2533,6 +2533,100 @@ int sec_bat_adjust_temperature(struct sec_battery_info *battery,
 	return ret;
 }
 
+#define TEMP_TABLE_SEL_MARGIN		50	/* 5.0 C */
+#define TEMP_TABLE_SEL_VOTES		3
+
+static int sec_bat_adc_table_to_temp(const sec_bat_adc_table_data_t *t,
+		unsigned int size, int adc)
+{
+	unsigned int i;
+
+	if (adc <= t[0].adc)
+		return t[0].data;
+	if (adc >= t[size - 1].adc)
+		return t[size - 1].data;
+
+	for (i = 1; i < size; i++) {
+		if (adc <= t[i].adc)
+			return t[i - 1].data + ((t[i].data - t[i - 1].data) *
+				(adc - t[i - 1].adc)) / (t[i].adc - t[i - 1].adc);
+	}
+	return t[size - 1].data;
+}
+
+/*
+ * Pick the battery NTC table whose reading agrees with the charger
+ * thermistor, which sits on the board and does not depend on the battery.
+ * The main (stock) table always reads hotter for the same ADC value, so it
+ * stays in use until the result is clear.
+ */
+static void sec_bat_select_temp_table(struct sec_battery_info *battery)
+{
+	sec_battery_platform_data_t *pdata = battery->pdata;
+	int t_main, t_alt, d_main, d_alt, verdict;
+	unsigned int i;
+
+	if (battery->temp_table_sel || !pdata->temp_adc_table_alt)
+		return;
+
+	/*
+	 * While charging, the charger IC runs much hotter than the battery,
+	 * so only compare the two when no cable is attached. Until a
+	 * decision is made the main table stays in use.
+	 */
+	if (!is_nocharge_type(battery->cable_type))
+		return;
+
+	if (battery->temp_adc <= 0 || battery->chg_temp == 0)
+		return;
+
+	t_main = sec_bat_adc_table_to_temp(pdata->temp_adc_table,
+			pdata->temp_adc_table_size, battery->temp_adc);
+	t_alt = sec_bat_adc_table_to_temp(pdata->temp_adc_table_alt,
+			pdata->temp_adc_table_size, battery->temp_adc);
+	d_main = abs(t_main - battery->chg_temp);
+	d_alt = abs(t_alt - battery->chg_temp);
+
+	if (d_alt + TEMP_TABLE_SEL_MARGIN <= d_main)
+		verdict = 2;
+	else if (d_main + TEMP_TABLE_SEL_MARGIN <= d_alt)
+		verdict = 1;
+	else
+		verdict = 0;
+
+	pr_info("%s: adc(%d) main(%d) alt(%d) chg(%d) verdict(%d)\n", __func__,
+		battery->temp_adc, t_main, t_alt, battery->chg_temp, verdict);
+
+	if (!verdict) {
+		battery->temp_table_votes = 0;
+		return;
+	}
+
+	if ((verdict == 2) != (battery->temp_table_votes > 0))
+		battery->temp_table_votes = 0;
+	battery->temp_table_votes += (verdict == 2) ? 1 : -1;
+
+	if (abs(battery->temp_table_votes) < TEMP_TABLE_SEL_VOTES)
+		return;
+
+	battery->temp_table_sel = verdict;
+	if (verdict == 2) {
+		for (i = 0; i < pdata->temp_adc_table_size; i++) {
+			pdata->temp_adc_table[i].adc =
+				pdata->temp_adc_table_alt[i].adc;
+			if (pdata->temp_amb_adc_table &&
+			    i < pdata->temp_amb_adc_table_size)
+				pdata->temp_amb_adc_table[i].adc =
+					pdata->temp_adc_table_alt[i].adc;
+		}
+		battery->raw_bat_temp = t_alt;
+		battery->temperature = t_alt;
+		battery->temper_amb = t_alt;
+	}
+	pr_info("%s: using %s battery temp table\n", __func__,
+		verdict == 2 ? "alternative" : "main");
+}
+
 static void sec_bat_get_temperature_info(struct sec_battery_info *battery)
 {
 	union power_supply_propval value = {0, };
@@ -2635,6 +2729,9 @@ static void sec_bat_get_temperature_info(struct sec_battery_info *battery)
 	default:
 		break;
 	}
+
+	if (battery->pdata->thermal_source == SEC_BATTERY_THERMAL_SOURCE_ADC)
+		sec_bat_select_temp_table(battery);
 
 	if (is_pd_apdo_wire_type(battery->wire_status))
 		battery->dchg_temp = sec_bat_get_dctp_info(battery);

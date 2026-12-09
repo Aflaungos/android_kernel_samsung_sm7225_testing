@@ -435,6 +435,27 @@ int sec_bat_parse_dt(struct device *dev,
 				pr_info("%s : Temp_amb_adc_table(data) is Empty\n",
 					__func__);
 		}
+
+		/*
+		 * Some units of the same board revision carry a battery NTC
+		 * with a different curve. Keep the second curve around so the
+		 * battery driver can pick the matching one at runtime.
+		 */
+		p = of_get_property(np, "battery,temp_table_adc_alt", &len);
+		if (p && (len / sizeof(u32)) == pdata->temp_adc_table_size) {
+			pdata->temp_adc_table_alt =
+				kzalloc(sizeof(sec_bat_adc_table_data_t) *
+					pdata->temp_adc_table_size, GFP_KERNEL);
+			for (i = 0; pdata->temp_adc_table_alt &&
+			     i < pdata->temp_adc_table_size; i++) {
+				of_property_read_u32_index(np,
+					"battery,temp_table_adc_alt", i, &temp);
+				pdata->temp_adc_table_alt[i].adc = (int)temp;
+				pdata->temp_adc_table_alt[i].data =
+					pdata->temp_adc_table[i].data;
+			}
+			pr_info("%s: alternative battery temp table found\n", __func__);
+		}
 	}
 
 	ret = of_property_read_u32(np, "battery,temp_check_type",
