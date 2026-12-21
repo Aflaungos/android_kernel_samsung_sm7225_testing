@@ -4012,6 +4012,22 @@ static struct attribute_group sec_sysfs_attr_group = {
         .attrs = sec_sysfs_attrs,
 };
 
+/*
+ * Samsung macloader retries opening /sys/kernel/boot_wlan/boot_wlan for
+ * 50 s before it writes the MAC. qcacld is built in and boots by itself,
+ * so accept the write and let macloader set the MAC before wlan0 is up.
+ */
+static ssize_t store_boot_wlan(struct kobject *kobj,
+			       struct kobj_attribute *attr,
+			       const char *buf, size_t count)
+{
+	return count;
+}
+
+static struct kobj_attribute sec_boot_wlan_attribute =
+	__ATTR(boot_wlan, 0220, NULL, store_boot_wlan);
+static struct kobject *sec_boot_wlan_kobj;
+
 static int sec_create_wifi_sysfs(struct icnss_priv *priv)
 {
 	int ret = 0;
@@ -4029,6 +4045,11 @@ static int sec_create_wifi_sysfs(struct icnss_priv *priv)
 		priv->wifi_kobj = NULL;
 	}
 
+	sec_boot_wlan_kobj = kobject_create_and_add("boot_wlan", kernel_kobj);
+	if (!sec_boot_wlan_kobj ||
+	    sysfs_create_file(sec_boot_wlan_kobj, &sec_boot_wlan_attribute.attr))
+		icnss_pr_err("Failed to create boot_wlan sysfs\n");
+
 	icnss_pr_info("%s done\n", __func__);
 
 	return ret;
@@ -4042,6 +4063,8 @@ static void sec_remove_wifi_sysfs(struct icnss_priv *priv)
 		kobject_put(priv->wifi_kobj);
 		priv->wifi_kobj = NULL;
 	}
+	kobject_put(sec_boot_wlan_kobj);
+	sec_boot_wlan_kobj = NULL;
 }
 
 static void icnss_read_device_configs(struct icnss_priv *priv)
