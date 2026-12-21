@@ -624,7 +624,7 @@
 					battery,ignore_cisd_index_d = <0x0 0x50>;
 					battery,expired_time = <0x2580>;
 					battery,recharging_expired_time = <0x1518>;
-					battery,battery_full_capacity = <0x1194>;
+					battery,battery_full_capacity = <0x1388>;
 					io-channels = <0xffffffff 0x53 0xffffffff 0x54>;
 					io-channel-names = "adc-temp", "adc-chg-temp", "n/a", "n/a", "n/a";
 					pinctrl-names = "default";
