@@ -81,7 +81,7 @@ KERNEL_DEFCONFIG="vendor/${CHIPSET_NAME}-perf_defconfig"
 PROJECT_CONFIG="vendor/samsung/${MODEL}.config"
 
 # Set toolchain and build environment
-CLANG_PATH="${HOME}/linux-x86-main/clang-r563880"
+CLANG_PATH="${HOME}/linux-x86/clang-r563880c"
 GCC_PATH="${HOME}/aarch64-linux-android-4.9"
 if [ ! -d "${CLANG_PATH}/bin" ] ; then
     echo "Error: AOSP toolchain directories not found. Exiting."
